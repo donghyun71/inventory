@@ -1,0 +1,35 @@
+# 이 폴더(blog-toolkit)를 별도 저장소로 옮기면 동작합니다.
+# 매일 오전 8시 17분(KST) 순위 기록 + 급상승 키워드 + 텔레그램 리포트, 결과 DB를 저장소에 커밋.
+name: daily-report
+on:
+  schedule:
+    - cron: "17 23 * * *"   # UTC 23:17 = KST 08:17
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python daily_job.py
+        env:
+          NAVER_AD_API_KEY: ${{ secrets.NAVER_AD_API_KEY }}
+          NAVER_AD_SECRET_KEY: ${{ secrets.NAVER_AD_SECRET_KEY }}
+          NAVER_AD_CUSTOMER_ID: ${{ secrets.NAVER_AD_CUSTOMER_ID }}
+          NAVER_CLIENT_ID: ${{ secrets.NAVER_CLIENT_ID }}
+          NAVER_CLIENT_SECRET: ${{ secrets.NAVER_CLIENT_SECRET }}
+          MY_BLOG_URL: ${{ secrets.MY_BLOG_URL }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      - name: 기록 저장
+        run: |
+          git config user.name "daily-bot"
+          git config user.email "daily-bot@users.noreply.github.com"
+          git add -f data/toolkit.db
+          git diff --cached --quiet || git commit -m "daily: 순위/트렌드 기록 $(date +%F)"
+          git push
